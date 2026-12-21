@@ -46,7 +46,7 @@
 .pa .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; white-space: nowrap; }
 .pa .foot { font-size: 12px; color: var(--muted); }
 </style>
-<style id="lang-sw-css">.lang-sw{background:#f5f5f5;display:flex;justify-content:flex-end;gap:14px;padding:8px 24px 0;font:12px "Open Sans",sans-serif;letter-spacing:.04em}.lang-sw a{color:#767676;text-decoration:none}.lang-sw a:hover{color:#000}.lang-sw a[aria-current]{color:#1c1c1c;font-weight:600}</style><link href="applications.html" hreflang="en" rel="alternate"/><link href="../es/applications.html" hreflang="es" rel="alternate"/><link href="../nl/applications.html" hreflang="nl" rel="alternate"/></head>
+<style id="mobile-css">@media (max-width: 620px){.pa table{font-size:12px}.pa .pill{font-size:10.5px;padding:2px 7px}.pa th,.pa td{padding-left:4px;padding-right:4px}}</style><style id="lang-sw-css">.lang-sw{background:#f5f5f5;display:flex;justify-content:flex-end;gap:14px;padding:8px 24px 0;font:12px "Open Sans",sans-serif;letter-spacing:.04em}.lang-sw a{color:#767676;text-decoration:none}.lang-sw a:hover{color:#000}.lang-sw a[aria-current]{color:#1c1c1c;font-weight:600}</style><link href="applications.html" hreflang="en" rel="alternate"/><link href="../es/applications.html" hreflang="es" rel="alternate"/><link href="../nl/applications.html" hreflang="nl" rel="alternate"/></head>
 <body style="margin:0;background:#f7f7f5"><div aria-label="Idioma" class="lang-sw"><a href="applications.html" hreflang="en" lang="en">English</a><a aria-current="true" href="../es/applications.html" hreflang="es" lang="es">Español</a><a href="../nl/applications.html" hreflang="nl" lang="nl">Nederlands</a></div><nav class="sitenav" style="background:#f5f5f5;font-family:'Open Sans',Arial,sans-serif;font-size:13px;letter-spacing:0.16em;text-transform:uppercase;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 28px;padding:16px 24px"><a href="index.html" style="color:#3a3a3a;text-decoration:none">Inicio</a><a href="profile.html" style="color:#3a3a3a;text-decoration:none">Perfil</a><a href="publications.html" style="color:#3a3a3a;text-decoration:none">Publicaciones</a><a href="teaching.html" style="color:#3a3a3a;text-decoration:none">Docencia</a><a href="media.html" style="color:#3a3a3a;text-decoration:none">Medios</a><a href="awards.html" style="color:#3a3a3a;text-decoration:none">Premios</a><a href="personal.html" style="color:#3a3a3a;text-decoration:none">Personal</a><a href="cv.html" style="color:#3a3a3a;text-decoration:none">CV</a></nav><p style="max-width:1080px;margin:0 auto;padding:18px 24px 0;font-family:'Open Sans',Arial,sans-serif;font-size:14px"><a href="personal.html" style="color:#1c1c1c">← Volver a Personal</a></p>
 <div class="pa" id="postulaciones-academicas">
 <header>
@@ -175,15 +175,16 @@
     [['campo', 'bolas-campo'], ['momento', 'bolas-momento']].forEach(([par, id]) => {
       const el = document.getElementById(id); el.innerHTML = '';
       const fil = grupos.filter(g => g.par === par);
-      const W = Math.max(260, el.clientWidth), cw = W / 2, rmax = Math.min(cw / 2 - 10, 90), H = 2 * rmax + 74;
+      const W = Math.max(260, el.clientWidth), cw = W / 2, rmax = Math.min(cw / 2 - 10, 90), H = 2 * rmax + (cw < 200 ? 92 : 74);
       const s = d3.scaleSqrt().domain([0, nmax]).range([0, rmax]);
       const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Dos círculos con postulaciones, entrevistas y ofertas');
       fil.forEach((d, i) => {
         const cx = cw * i + cw / 2, base = 8 + 2 * rmax;
         [['n', '#c9ccd1'], ['e', '#3fa96a'], ['o', '#11663a']].forEach(([f, c]) => { const r = s(d[f]); if (r > 0) svg.append('circle').attr('cx', cx).attr('cy', base - r).attr('r', r).attr('fill', c).attr('stroke', '#fff'); });
         svg.append('text').attr('x', cx).attr('y', base + 22).attr('text-anchor', 'middle').attr('font-size', 14).attr('font-weight', 600).attr('fill', '#1d1f22').text(d.et);
-        svg.append('text').attr('x', cx).attr('y', base + 40).attr('text-anchor', 'middle').attr('font-size', 12).attr('fill', '#6b7078').text(d.n + ' post. · ' + d.e + ' entrev. · ' + d.o + ' ofertas');
-        svg.append('text').attr('x', cx).attr('y', base + 58).attr('text-anchor', 'middle').attr('font-size', 12).attr('font-weight', 600).attr('fill', d.o ? VERDE : '#6b7078').text('Éxito: ' + f1(d.to) + ' % con oferta');
+        svg.append('text').attr('x', cx).attr('y', base + 40).attr('text-anchor', 'middle').attr('font-size', 12).attr('fill', '#6b7078').text(d.n + ' post. · ' + d.e + (cw < 200 ? ' entrev.' : ' entrev. · ' + d.o + ' ofertas'));
+        if (cw < 200) svg.append('text').attr('x', cx).attr('y', base + 56).attr('text-anchor', 'middle').attr('font-size', 12).attr('fill', '#6b7078').text(d.o + ' ofertas');
+        svg.append('text').attr('x', cx).attr('y', base + (cw < 200 ? 76 : 58)).attr('text-anchor', 'middle').attr('font-size', cw < 200 ? 11 : 12).attr('font-weight', 600).attr('fill', d.o ? VERDE : '#6b7078').text('Éxito: ' + f1(d.to) + ' % con oferta');
       });
     });
   }
