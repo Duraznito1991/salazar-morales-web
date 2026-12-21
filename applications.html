@@ -65,7 +65,7 @@
 <li><span class="sw" style="background:var(--sl)"></span>Shortlist</li>
 <li><span class="sw" style="background:var(--ent)"></span>Interview</li>
 <li><span class="sw" style="background:var(--of)"></span>Offer</li>
-<li><span class="swl"></span>KCL PhD approved</li>
+<li><span class="swl"></span>Doctorate approved</li>
 </ul>
 <div class="chart" id="timeline"></div>
 </section>
@@ -148,8 +148,8 @@
       .selectAll('rect').data(s => s).join('rect').attr('x', d => x(d.data.mes)).attr('width', x.bandwidth()).attr('y', d => y(d[1])).attr('height', d => Math.max(0, y(d[0]) - y(d[1])));
     const px = xt(parse(phd));
     svg.append('line').attr('x1', px).attr('x2', px).attr('y1', 14).attr('y2', H - m.bottom).attr('stroke', '#1d1f22').attr('stroke-width', 3).attr('stroke-dasharray', '6 4');
-    const t1 = svg.append('text').attr('x', px - 4).attr('y', 22).attr('text-anchor', 'end').attr('font-size', 14).attr('font-weight', 700).attr('fill', '#1d1f22').text('KCL PhD approved');
-    const t2 = svg.append('text').attr('x', px - 4).attr('y', 36).attr('text-anchor', 'end').attr('font-size', 12).attr('fill', '#6b7078').text(fecha(parse(phd)));
+    const t1 = svg.append('text').attr('x', px - 4).attr('y', 22).attr('text-anchor', 'end').attr('font-size', 14).attr('font-weight', 700).attr('fill', '#1d1f22').text('Doctorate approved!');
+    const t2 = svg.append('text').attr('x', px - 4).attr('y', 36).attr('text-anchor', 'end').attr('font-size', 12).attr('fill', '#6b7078').text('');
     if (px - 4 - t1.node().getComputedTextLength() < 0) { t1.attr('x', px + 4).attr('text-anchor', 'start'); t2.attr('x', px + 4).attr('text-anchor', 'start'); }
     const tp = tip(el);
     svg.append('g').selectAll('rect').data(byM.filter(d => d.total)).join('rect').attr('x', d => x(d.mes)).attr('width', x.bandwidth()).attr('y', m.top).attr('height', H - m.bottom - m.top).attr('fill', 'transparent')
