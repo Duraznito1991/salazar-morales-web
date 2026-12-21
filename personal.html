@@ -287,16 +287,24 @@ a:hover{color:#000;text-decoration-color:#1c1c1c}
   var pause = btn.querySelector('.ico-pause'), play = btn.querySelector('.ico-play');
   function show(on){ pause.hidden = !on; play.hidden = on; btn.setAttribute('aria-label', on ? 'Pause' : 'Play'); }
   show(false);
-  var ctl = null, playing = false, userPaused = false, pending = true;
+  var ctl = null, playing = false, userPaused = false, pending = true, seeked = false;
   function begin(){
     if (!ctl) { pending = true; return; }
     if (playing) return;
-    ctl.play(); setTimeout(function(){ if (ctl) ctl.seek(START); }, 600);
+    ctl.play();
   }
   window.onSpotifyIframeApiReady = function(API){
     API.createController(document.getElementById('spotify'), { uri: TRACK, width: '100%', height: 80 }, function(c){
       ctl = c;
-      c.addListener('playback_update', function(e){ playing = !e.data.isPaused; show(playing); });
+      c.addListener('playback_update', function(e){
+        var d = e.data || {};
+        playing = !d.isPaused; show(playing);
+        // jump to START once the song is really playing (a seek sent earlier is ignored by Spotify)
+        if (!seeked && playing && !d.isBuffering && typeof d.position === 'number') {
+          seeked = true;
+          if (d.position < (START - 1) * 1000) { ctl.seek(START); setTimeout(function(){ ctl.seek(START); }, 400); }
+        }
+      });
       c.addListener('ready', function(){ if (pending && !userPaused) begin(); });
       if (pending && !userPaused) setTimeout(begin, 300);
     });
