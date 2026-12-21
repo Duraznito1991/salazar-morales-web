@@ -363,6 +363,59 @@ a:hover{color:#000;text-decoration-color:#1c1c1c}
     if (a.hostname && a.hostname !== location.hostname) { a.target = '_blank'; a.rel = 'noopener'; }
   });
 
+  // switch language without reloading, so the music keeps playing (falls back to a normal page change)
+  (function(){
+    var ATTRS = ['href', 'src', 'data-img', 'alt', 'aria-label', 'title'];
+    function skipped(n){
+      for (var e = n.nodeType === 1 ? n : n.parentElement; e && e !== document.body; e = e.parentElement){
+        var t = e.tagName;
+        if (t === 'SCRIPT' || t === 'STYLE' || t === 'NOSCRIPT' || t === 'IFRAME' || t === 'NAV' || e.id === 'spotify') return true;
+        if (e.classList && (e.classList.contains('apps-overlay') || e.classList.contains('lang-sw'))) return true;
+      }
+      return false;
+    }
+    function collect(doc){
+      var texts = [], els = [], w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), n;
+      while ((n = w.nextNode())) if (n.nodeValue.trim() && !skipped(n)) texts.push(n);
+      doc.body.querySelectorAll('*').forEach(function(e){ if (!skipped(e)) els.push(e); });
+      return {texts: texts, els: els};
+    }
+    function swap(html, url){
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      var a = collect(document), b = collect(doc);
+      if (a.texts.length !== b.texts.length || a.els.length !== b.els.length) return false;
+      for (var i = 0; i < a.els.length; i++) if (a.els[i].tagName !== b.els[i].tagName) return false;
+      history.pushState({langSwap: true}, '', url);
+      document.documentElement.lang = doc.documentElement.lang;
+      document.title = doc.title;
+      var nav = document.querySelector('nav'), nav2 = doc.querySelector('nav');
+      if (nav && nav2) nav.innerHTML = nav2.innerHTML;
+      var sw = document.querySelector('.lang-sw'), sw2 = doc.querySelector('.lang-sw');
+      if (sw && sw2) { sw.innerHTML = sw2.innerHTML; sw.setAttribute('aria-label', sw2.getAttribute('aria-label') || ''); }
+      for (var j = 0; j < a.texts.length; j++) if (a.texts[j].nodeValue !== b.texts[j].nodeValue) a.texts[j].nodeValue = b.texts[j].nodeValue;
+      for (var k = 0; k < a.els.length; k++){
+        var x = a.els[k], y = b.els[k];
+        ATTRS.forEach(function(at){
+          if (at === 'aria-label' && x.id === 'playbtn') return;
+          var v = y.getAttribute(at);
+          if (v !== null && x.getAttribute(at) !== v) x.setAttribute(at, v);
+        });
+      }
+      return true;
+    }
+    document.addEventListener('click', function(e){
+      var a = e.target.closest && e.target.closest('.lang-sw a');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+      e.preventDefault();
+      if (a.hasAttribute('aria-current')) return;
+      var url = a.href;
+      fetch(url, {credentials: 'same-origin'}).then(function(r){ if (!r.ok) throw 0; return r.text(); })
+        .then(function(html){ if (!swap(html, url)) location.href = url; })
+        .catch(function(){ location.href = url; });
+    });
+    window.addEventListener('popstate', function(){ location.reload(); });
+  })();
+
   // Photo album
   var track = document.getElementById('track'), prog = document.getElementById('prog'), album = document.getElementById('album');
   var n = track.children.length, i = 0, hold = false;
