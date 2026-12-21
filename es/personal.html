@@ -318,6 +318,46 @@ a:hover{color:#000;text-decoration-color:#1c1c1c}
     else { userPaused = false; if (everPlayed) ctl.resume(); else { lastPlay = 0; begin(); } }
   });
 
+  // Applications map and timeline: open over the page instead of leaving it, so the music keeps playing
+  (function(){
+    var L = (document.documentElement.lang || 'en').slice(0, 2);
+    var closeLabel = {en: 'Close', es: 'Cerrar', nl: 'Sluiten'}[L] || 'Close';
+    var ov = null, frame = null, lastFocus = null;
+    function build(){
+      ov = document.createElement('div'); ov.className = 'apps-overlay'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+      ov.innerHTML = '<button type="button" class="apps-close" aria-label="' + closeLabel + '">&#x2715;</button><iframe title="Applications" loading="eager"></iframe>';
+      document.body.appendChild(ov);
+      frame = ov.querySelector('iframe');
+      ov.querySelector('.apps-close').addEventListener('click', close);
+    }
+    function open(url){
+      if (!ov) build();
+      lastFocus = document.activeElement;
+      if (frame.getAttribute('src') !== url) frame.setAttribute('src', url);
+      ov.classList.add('on'); document.documentElement.style.overflow = 'hidden';
+      ov.querySelector('.apps-close').focus();
+    }
+    function close(){
+      if (!ov) return; ov.classList.remove('on'); document.documentElement.style.overflow = '';
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && ov && ov.classList.contains('on')) close(); });
+    document.querySelectorAll('a[href$="applications.html"]').forEach(function(a){
+      a.addEventListener('click', function(e){
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;   // new-tab clicks behave as usual
+        e.preventDefault(); open(a.getAttribute('href'));
+      });
+    });
+    var st = document.createElement('style');
+    st.textContent = '.apps-overlay{position:fixed;inset:0;z-index:1000;background:#f7f7f5;display:none}'
+      + '.apps-overlay.on{display:block}'
+      + '.apps-overlay iframe{position:absolute;inset:0;width:100%;height:100%;border:0}'
+      + '.apps-close{position:absolute;top:12px;right:16px;z-index:2;width:40px;height:40px;border-radius:50%;border:1px solid #1c1c1c;'
+      + 'background:#ffffff;color:#1c1c1c;font-size:18px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}'
+      + '.apps-close:hover{background:#1c1c1c;color:#ffffff}';
+    document.head.appendChild(st);
+  })();
+
   // Photo album
   var track = document.getElementById('track'), prog = document.getElementById('prog'), album = document.getElementById('album');
   var n = track.children.length, i = 0, hold = false;
