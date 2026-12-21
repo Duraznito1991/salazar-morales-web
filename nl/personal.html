@@ -279,7 +279,8 @@ a:hover{color:#000;text-decoration-color:#1c1c1c}
 </footer>
 </div>
 <script>(function(){
-  // Music: Spotify embed. Tries to start as soon as the page opens, about 5 seconds into the song.
+  // Music: Spotify embed. Tries to start as soon as the page opens, from the beginning of the song
+  // (jumping ahead with seek made the Spotify embed restart).
   // Where the browser blocks sound until the visitor interacts (phones, Safari), it starts on the
   // first click, tap or key press anywhere on the page.
   var TRACK = 'spotify:track:7yVcFKWMeeSLphCod9EGm4', START = 5;
@@ -302,11 +303,6 @@ a:hover{color:#000;text-decoration-color:#1c1c1c}
         var d = e.data || {};
         playing = !d.isPaused; show(playing);
         if (playing && !d.isBuffering) everPlayed = true;
-        // jump to START once, after the song is really playing
-        if (everPlayed && !seeked && typeof d.position === 'number') {
-          seeked = true;
-          if (d.position < (START - 1) * 1000) ctl.seek(START);
-        }
       });
       c.addListener('ready', function(){ if (pending && !userPaused) begin(); });
       setTimeout(function(){ if (pending && !userPaused && !everPlayed) begin(); }, 800);
