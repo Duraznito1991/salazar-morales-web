@@ -279,29 +279,35 @@ a:hover{color:#000;text-decoration-color:#1c1c1c}
 </footer>
 </div>
 <script>(function(){
-  // Music: Spotify embed. Starts on the visitor's first click, tap or key press
-  // (browsers block sound before any interaction), about 3 seconds into the song.
+  // Music: Spotify embed. Tries to start as soon as the page opens, about 3 seconds into the song.
+  // Where the browser blocks sound until the visitor interacts (phones, Safari), it starts on the
+  // first click, tap or key press anywhere on the page.
   var TRACK = 'spotify:track:7yVcFKWMeeSLphCod9EGm4', START = 3;
   var btn = document.getElementById('playbtn');
   var pause = btn.querySelector('.ico-pause'), play = btn.querySelector('.ico-play');
   function show(on){ pause.hidden = !on; play.hidden = on; btn.setAttribute('aria-label', on ? 'Pause' : 'Play'); }
   show(false);
-  var ctl = null, playing = false, started = false, userPaused = false, pending = false;
+  var ctl = null, playing = false, userPaused = false, pending = true;
   function begin(){
     if (!ctl) { pending = true; return; }
-    if (!started) { started = true; ctl.play(); setTimeout(function(){ ctl.seek(START); }, 600); }
-    else ctl.resume();
+    if (playing) return;
+    ctl.play(); setTimeout(function(){ if (ctl) ctl.seek(START); }, 600);
   }
   window.onSpotifyIframeApiReady = function(API){
     API.createController(document.getElementById('spotify'), { uri: TRACK, width: '100%', height: 80 }, function(c){
       ctl = c;
       c.addListener('playback_update', function(e){ playing = !e.data.isPaused; show(playing); });
-      if (pending) begin();
+      c.addListener('ready', function(){ if (pending && !userPaused) begin(); });
+      if (pending && !userPaused) setTimeout(begin, 300);
     });
   };
   var s = document.createElement('script'); s.src = 'https://open.spotify.com/embed/iframe-api/v1'; s.async = true; document.body.appendChild(s);
-  function first(e){ if (!started && !userPaused && !(e.target.closest && e.target.closest('#playbtn'))) begin(); }
-  ['pointerdown','keydown','touchstart'].forEach(function(t){ document.addEventListener(t, first, { once: true, passive: true }); });
+  function first(e){
+    if (playing || userPaused || (e.target && e.target.closest && e.target.closest('#playbtn'))) return;
+    begin();
+  }
+  // stays active until the music is actually playing (a blocked first try does not use it up)
+  ['pointerdown','keydown','touchstart'].forEach(function(t){ document.addEventListener(t, first, { passive: true }); });
   btn.addEventListener('click', function(){
     if (playing) { userPaused = true; ctl && ctl.pause(); } else { userPaused = false; begin(); }
   });
