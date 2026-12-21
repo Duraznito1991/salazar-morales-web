@@ -90,13 +90,6 @@
 </div>
 <div class="chart" id="mapa"></div>
 </section>
-<section class="card">
-<h2>Sollicitaties die verder kwamen</h2>
-<div class="tw"><table>
-<thead><tr><th>Jaar</th><th>Instelling</th><th>Functie</th><th>Resultaat</th></tr></thead>
-<tbody id="avances"></tbody>
-</table></div>
-</section>
 </div>
 <svg aria-hidden="true" height="0" style="position:absolute" width="0">
 <defs>
@@ -233,7 +226,7 @@
   }
 
   function todo() { timeline(); bolas(); mapa(); }
-  todo(); tabla();
+  todo();
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(todo, 150); });
 })();
 </script>
