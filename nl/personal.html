@@ -279,10 +279,10 @@ a:hover{color:#000;text-decoration-color:#1c1c1c}
 </footer>
 </div>
 <script>(function(){
-  // Music: Spotify embed. Tries to start as soon as the page opens, about 5 seconds into the song.
+  // Music: Spotify embed. Tries to start as soon as the page opens, about 10 seconds into the song.
   // Where the browser blocks sound until the visitor interacts (phones, Safari), it starts on the
   // first click, tap or key press anywhere on the page.
-  var TRACK = 'spotify:track:7yVcFKWMeeSLphCod9EGm4', START = 5;
+  var TRACK = 'spotify:track:7yVcFKWMeeSLphCod9EGm4', START = 10;
   var btn = document.getElementById('playbtn');
   var pause = btn.querySelector('.ico-pause'), play = btn.querySelector('.ico-play');
   function show(on){ pause.hidden = !on; play.hidden = on; btn.setAttribute('aria-label', on ? 'Pause' : 'Play'); }
