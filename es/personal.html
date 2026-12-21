@@ -287,11 +287,13 @@ a:hover{color:#000;text-decoration-color:#1c1c1c}
   var pause = btn.querySelector('.ico-pause'), play = btn.querySelector('.ico-play');
   function show(on){ pause.hidden = !on; play.hidden = on; btn.setAttribute('aria-label', on ? 'Pause' : 'Play'); }
   show(false);
-  var ctl = null, playing = false, userPaused = false, pending = true, seeked = false;
+  var ctl = null, playing = false, userPaused = false, pending = true, everPlayed = false, seeked = false, lastPlay = 0;
   function begin(){
     if (!ctl) { pending = true; return; }
     if (playing) return;
-    ctl.play();
+    if (everPlayed) { ctl.resume(); return; }          // never restart: play() would go back to 0:00
+    var now = Date.now(); if (now - lastPlay < 2500) return;   // one start request at a time
+    lastPlay = now; ctl.play();
   }
   window.onSpotifyIframeApiReady = function(API){
     API.createController(document.getElementById('spotify'), { uri: TRACK, width: '100%', height: 80 }, function(c){
@@ -299,14 +301,15 @@ a:hover{color:#000;text-decoration-color:#1c1c1c}
       c.addListener('playback_update', function(e){
         var d = e.data || {};
         playing = !d.isPaused; show(playing);
-        // jump to START once the song is really playing (a seek sent earlier is ignored by Spotify)
-        if (!seeked && playing && !d.isBuffering && typeof d.position === 'number') {
+        if (playing && !d.isBuffering) everPlayed = true;
+        // jump to START once, after the song is really playing
+        if (everPlayed && !seeked && typeof d.position === 'number') {
           seeked = true;
-          if (d.position < (START - 1) * 1000) { ctl.seek(START); setTimeout(function(){ ctl.seek(START); }, 400); }
+          if (d.position < (START - 1) * 1000) ctl.seek(START);
         }
       });
       c.addListener('ready', function(){ if (pending && !userPaused) begin(); });
-      if (pending && !userPaused) setTimeout(begin, 300);
+      setTimeout(function(){ if (pending && !userPaused && !everPlayed) begin(); }, 800);
     });
   };
   var s = document.createElement('script'); s.src = 'https://open.spotify.com/embed/iframe-api/v1'; s.async = true; document.body.appendChild(s);
