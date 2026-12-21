@@ -279,44 +279,28 @@ a:hover{color:#000;text-decoration-color:#1c1c1c}
 </footer>
 </div>
 <script>(function(){
-  // Music: Spotify embed. Tries to start as soon as the page opens, from the beginning of the song
-  // (jumping ahead with seek made the Spotify embed restart).
-  // Where the browser blocks sound until the visitor interacts (phones, Safari), it starts on the
-  // first click, tap or key press anywhere on the page.
-  var TRACK = 'spotify:track:7yVcFKWMeeSLphCod9EGm4', START = 5;
+  // Music: Spotify embed. Plays only when the visitor presses the play button; no autoplay, no seeking.
+  var TRACK = 'spotify:track:7yVcFKWMeeSLphCod9EGm4';
   var btn = document.getElementById('playbtn');
   var pause = btn.querySelector('.ico-pause'), play = btn.querySelector('.ico-play');
   function show(on){ pause.hidden = !on; play.hidden = on; btn.setAttribute('aria-label', on ? 'Pause' : 'Play'); }
   show(false);
-  var ctl = null, playing = false, userPaused = false, pending = true, everPlayed = false, seeked = false, lastPlay = 0;
-  function begin(){
-    if (!ctl) { pending = true; return; }
-    if (playing) return;
-    if (everPlayed) { ctl.resume(); return; }          // never restart: play() would go back to 0:00
-    var now = Date.now(); if (now - lastPlay < 2500) return;   // one start request at a time
-    lastPlay = now; ctl.play();
-  }
+  var ctl = null, playing = false, everPlayed = false;
   window.onSpotifyIframeApiReady = function(API){
     API.createController(document.getElementById('spotify'), { uri: TRACK, width: '100%', height: 80 }, function(c){
       ctl = c;
       c.addListener('playback_update', function(e){
-        var d = e.data || {};
-        playing = !d.isPaused; show(playing);
-        if (playing && !d.isBuffering) everPlayed = true;
+        var d = e.data || {}; playing = !d.isPaused; show(playing);
+        if (playing) everPlayed = true;
       });
-      c.addListener('ready', function(){ if (pending && !userPaused) begin(); });
-      setTimeout(function(){ if (pending && !userPaused && !everPlayed) begin(); }, 800);
     });
   };
   var s = document.createElement('script'); s.src = 'https://open.spotify.com/embed/iframe-api/v1'; s.async = true; document.body.appendChild(s);
-  function first(e){
-    if (playing || userPaused || (e.target && e.target.closest && e.target.closest('#playbtn'))) return;
-    begin();
-  }
-  // stays active until the music is actually playing (a blocked first try does not use it up)
-  ['pointerdown','keydown','touchstart'].forEach(function(t){ document.addEventListener(t, first, { passive: true }); });
   btn.addEventListener('click', function(){
-    if (playing) { userPaused = true; ctl && ctl.pause(); } else { userPaused = false; begin(); }
+    if (!ctl) return;
+    if (playing) ctl.pause();
+    else if (everPlayed) ctl.resume();
+    else ctl.play();
   });
 
   // Photo album
