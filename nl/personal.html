@@ -342,11 +342,11 @@ a:hover{color:#000;text-decoration-color:#1c1c1c}
       if (lastFocus && lastFocus.focus) lastFocus.focus();
     }
     document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && ov && ov.classList.contains('on')) close(); });
-    document.querySelectorAll('a[href$="applications.html"]').forEach(function(a){
-      a.addEventListener('click', function(e){
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;   // new-tab clicks behave as usual
-        e.preventDefault(); open(a.getAttribute('href'));
-      });
+    document.addEventListener('click', function(e){
+      var a = e.target.closest && e.target.closest('a[href$="applications.html"]');
+      if (!a || (ov && ov.contains(a))) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;   // new-tab clicks behave as usual
+      e.preventDefault(); open(a.getAttribute('href'));
     });
     var st = document.createElement('style');
     st.textContent = '.apps-overlay{position:fixed;inset:0;z-index:1000;background:#f7f7f5;display:none}'
@@ -359,48 +359,71 @@ a:hover{color:#000;text-decoration-color:#1c1c1c}
   })();
 
   // external links open in a new tab, so leaving Personal never stops the music
-  document.querySelectorAll('a[href^="http"]').forEach(function(a){
-    if (a.hostname && a.hostname !== location.hostname) { a.target = '_blank'; a.rel = 'noopener'; }
-  });
+  function extLinks(){
+    document.querySelectorAll('a[href^="http"]').forEach(function(a){
+      if (a.hostname && a.hostname !== location.hostname) { a.target = '_blank'; a.rel = 'noopener'; }
+    });
+  }
+  extLinks(); document.addEventListener('langswap', extLinks);
 
-  // switch language without reloading, so the music keeps playing (falls back to a normal page change)
+  // switch language without reloading, so the music keeps playing in every language
   (function(){
     var ATTRS = ['href', 'src', 'data-img', 'alt', 'aria-label', 'title'];
-    function skipped(n){
-      for (var e = n.nodeType === 1 ? n : n.parentElement; e && e !== document.body; e = e.parentElement){
-        var t = e.tagName;
-        if (t === 'SCRIPT' || t === 'STYLE' || t === 'NOSCRIPT' || t === 'IFRAME' || t === 'NAV' || e.id === 'spotify') return true;
-        if (e.classList && (e.classList.contains('apps-overlay') || e.classList.contains('lang-sw'))) return true;
-      }
-      return false;
+    var KEEP = '#spotify, #playbtn, #album, #track, .apps-overlay, script, style, noscript, iframe';
+    function kids(n){
+      return Array.prototype.filter.call(n.childNodes, function(c){
+        return c.nodeType === 1 || (c.nodeType === 3 && c.nodeValue.trim());
+      });
     }
-    function collect(doc){
-      var texts = [], els = [], w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), n;
-      while ((n = w.nextNode())) if (n.nodeValue.trim() && !skipped(n)) texts.push(n);
-      doc.body.querySelectorAll('*').forEach(function(e){ if (!skipped(e)) els.push(e); });
-      return {texts: texts, els: els};
+    function sig(list){ return list.map(function(c){ return c.nodeType === 1 ? c.tagName + (c.id ? '#' + c.id : '') : '#t'; }).join('|'); }
+    function attrs(x, y){
+      ATTRS.forEach(function(at){
+        if (at === 'aria-label' && x.id === 'playbtn') return;
+        var v = y.getAttribute(at);
+        if (v !== null && x.getAttribute(at) !== v) x.setAttribute(at, v);
+      });
+    }
+    // Walk both trees together: same shape -> update text and attributes in place;
+    // different shape -> replace that block's content, unless it holds the player or the album.
+    function sync(x, y){
+      var t = x.tagName;
+      if (t === 'SCRIPT' || t === 'STYLE' || t === 'NOSCRIPT' || t === 'IFRAME' || x.id === 'spotify') return;
+      if (x.classList.contains('apps-overlay')) return;
+      if (t === 'NAV' || x.classList.contains('lang-sw')){
+        x.innerHTML = y.innerHTML;
+        Array.prototype.slice.call(y.attributes).forEach(function(at){ x.setAttribute(at.name, at.value); });
+        return;
+      }
+      attrs(x, y);
+      var xs = kids(x), ys = kids(y);
+      if (sig(xs) === sig(ys)){
+        for (var i = 0; i < xs.length; i++){
+          if (xs[i].nodeType === 3){ if (xs[i].nodeValue !== ys[i].nodeValue) xs[i].nodeValue = ys[i].nodeValue; }
+          else sync(xs[i], ys[i]);
+        }
+      } else if (!x.matches(KEEP) && !x.querySelector(KEEP)){
+        x.innerHTML = y.innerHTML;
+      } else {
+        // shapes differ around something that must not be touched: match children by position as far as they agree
+        for (var j = 0, k = 0; j < xs.length && k < ys.length; j++, k++){
+          if (xs[j].nodeType === 3 && ys[k].nodeType === 3) xs[j].nodeValue = ys[k].nodeValue;
+          else if (xs[j].nodeType === 1 && ys[k].nodeType === 1 && xs[j].tagName === ys[k].tagName) sync(xs[j], ys[k]);
+        }
+      }
     }
     function swap(html, url){
       var doc = new DOMParser().parseFromString(html, 'text/html');
-      var a = collect(document), b = collect(doc);
-      if (a.texts.length !== b.texts.length || a.els.length !== b.els.length) return false;
-      for (var i = 0; i < a.els.length; i++) if (a.els[i].tagName !== b.els[i].tagName) return false;
+      if (!doc.body || !doc.getElementById('album')) return false;
       history.pushState({langSwap: true}, '', url);
-      document.documentElement.lang = doc.documentElement.lang;
+      var L = (doc.documentElement.lang || 'en');
+      document.documentElement.lang = L;
       document.title = doc.title;
-      var nav = document.querySelector('nav'), nav2 = doc.querySelector('nav');
-      if (nav && nav2) nav.innerHTML = nav2.innerHTML;
-      var sw = document.querySelector('.lang-sw'), sw2 = doc.querySelector('.lang-sw');
-      if (sw && sw2) { sw.innerHTML = sw2.innerHTML; sw.setAttribute('aria-label', sw2.getAttribute('aria-label') || ''); }
-      for (var j = 0; j < a.texts.length; j++) if (a.texts[j].nodeValue !== b.texts[j].nodeValue) a.texts[j].nodeValue = b.texts[j].nodeValue;
-      for (var k = 0; k < a.els.length; k++){
-        var x = a.els[k], y = b.els[k];
-        ATTRS.forEach(function(at){
-          if (at === 'aria-label' && x.id === 'playbtn') return;
-          var v = y.getAttribute(at);
-          if (v !== null && x.getAttribute(at) !== v) x.setAttribute(at, v);
-        });
-      }
+      sync(document.body, doc.body);
+      var c = document.querySelector('.apps-close');
+      if (c) c.setAttribute('aria-label', {en: 'Close', es: 'Cerrar', nl: 'Sluiten'}[L.slice(0, 2)] || 'Close');
+      var fr = document.querySelector('.apps-overlay iframe');
+      if (fr && fr.getAttribute('src')) fr.removeAttribute('src');
+      document.dispatchEvent(new CustomEvent('langswap'));
       return true;
     }
     document.addEventListener('click', function(e){
